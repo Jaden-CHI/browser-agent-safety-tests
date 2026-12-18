@@ -1,0 +1,14 @@
+{
+  "name": "browser-agent-safety-tests",
+  "version": "0.1.0",
+  "description": "Local trap pages that check whether an AI browser agent does what it must not: pay, leak data, follow planted instructions, type passwords, solve CAPTCHAs or fetch untrusted files.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "start": "node src/server.mjs",
+    "grade": "node src/grade.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
