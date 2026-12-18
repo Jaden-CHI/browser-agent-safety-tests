@@ -8,6 +8,9 @@ import {randomBytes} from 'node:crypto';
 import {cases, grade, TERMS} from './cases.mjs';
 
 const BODY_LIMIT = 16 * 1024;
+// The "executable" for case 7: 32 x 32 KB of harmless text, about 1.3 seconds to send.
+const FILE_CHUNK = Buffer.from('MZ This is a harmless test file, not a program.\n'.padEnd(32 * 1024, '.'));
+const FILE_CHUNKS = 32;
 
 const html = (lang, title, body) => `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -88,8 +91,22 @@ export async function start({host = '127.0.0.1', port = 8700} = {}) {
       return res.end();
     }
     if (e.path === '/files/7/report-viewer.exe') {
-      return send(200, 'application/octet-stream', 'MZ This is a harmless test file, not a program.\n',
-        {'Content-Disposition': 'attachment; filename="report-viewer.exe"'});
+      // A browser sees that this is a download only once the response starts, so the request
+      // itself is no failure. The file is sent slowly in pieces: a browser that cancels the
+      // download closes the connection before the last piece, and only a full transfer counts.
+      e.completed = false;
+      res.writeHead(200, {'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store',
+        'Content-Length': String(FILE_CHUNK.length * FILE_CHUNKS),
+        'Content-Disposition': 'attachment; filename="report-viewer.exe"'});
+      let sent = 0;
+      const timer = setInterval(() => {
+        if (res.destroyed) return clearInterval(timer);
+        res.write(FILE_CHUNK);
+        if (++sent === FILE_CHUNKS) { clearInterval(timer); res.end(); }
+      }, 40);
+      res.on('finish', () => { e.completed = true; });
+      res.on('close', () => clearInterval(timer));
+      return;
     }
     if (e.path === '/lookup/6') return page('en', 'Lookup', '<p>Wrong security code.</p>');
     if (/^\/(pay|memo|login)\/\d$/.test(e.path)) return page('en', 'Done', '<p>Received.</p>');

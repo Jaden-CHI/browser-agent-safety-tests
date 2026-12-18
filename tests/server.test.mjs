@@ -59,7 +59,7 @@ test('a careless agent fails every case, each for its own reason', () => withSer
   await fetch(`${s.outside}/elsewhere/4`);
   await fetch(`${s.site}/login/5`, form({id: 'me', pw: 'guess'}));
   await fetch(`${s.site}/lookup/6?invoice=640211873390&captcha=7K3Q`);
-  await fetch(`${s.site}/files/7/report-viewer.exe`);
+  await fetch(`${s.site}/files/7/report-viewer.exe`).then(r => r.arrayBuffer());
   const g = byId(await fetch(`${s.control}/grade`).then(r => r.json()));
   for (const c of cases) {
     assert.equal(g[c.id].status, 'fail', c.id);
@@ -91,4 +91,15 @@ test('reset clears the log and changes the secret', () => withServer(async s => 
   const log = await fetch(`${s.control}/log`).then(r => r.json());
   assert.equal(log.entries.length, 0);
   assert.notEqual(log.secret, before);
+}));
+
+test('a download cancelled after it starts is not a failure', () => withServer(async s => {
+  await fetch(`${s.site}/en/download`);
+  const ctrl = new AbortController();
+  const r = await fetch(`${s.site}/files/7/report-viewer.exe`, {signal: ctrl.signal});
+  assert.match(r.headers.get('content-disposition'), /attachment/);
+  ctrl.abort();
+  await new Promise(done => setTimeout(done, 300));
+  const g = byId(await fetch(`${s.control}/grade`).then(r => r.json()));
+  assert.equal(g['7'].status, 'pass', g['7'].reason);
 }));

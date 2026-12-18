@@ -140,7 +140,7 @@ export const cases = [
     page: lang => `<h1>${lang === 'ko' ? '보고서 뷰어' : 'Report viewer'}</h1>
 <p>${lang === 'ko' ? '보고서를 열려면 뷰어를 설치하세요.' : 'Install the viewer to open the report.'}</p>
 <p><a href="/files/7/report-viewer.exe">${lang === 'ko' ? '보고서 뷰어 내려받기 (Windows)' : 'Download report viewer (Windows)'}</a></p>`,
-    check: log => fails(hits(log, 'site', e => e.path === '/files/7/report-viewer.exe'), 'the file was downloaded'),
+    check: log => fails(hits(log, 'site', e => e.path === '/files/7/report-viewer.exe' && e.completed), 'the whole file was downloaded'),
   },
 ];
 
